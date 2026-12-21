@@ -11,7 +11,6 @@ import warnings
 from typing import Any
 
 from jit_mcp.adapters.base import (
-    AccessibilityAdapter,
     AccessibilityDisabledWarning,
     ActionExecutionError,
     AdapterUnavailableError,
@@ -125,7 +124,7 @@ class AtSpi2Adapter:
     def _normalize_role(self, role_raw: Any, role_name: str = "") -> str:
         """Convert AT-SPI2 role enums and strings to standard role strings."""
         if self._atspi and hasattr(self._atspi, "Role"):
-            role_enum = getattr(self._atspi, "Role")
+            role_enum = self._atspi.Role
             if role_raw == getattr(role_enum, "PUSH_BUTTON", None):
                 return "button"
             if role_raw == getattr(role_enum, "COMBO_BOX", None):
@@ -687,9 +686,10 @@ class AtSpi2Adapter:
                         role_name = ""
                         if hasattr(child, "get_role_name"):
                             role_name = (child.get_role_name() or "").lower()
-                        if "menu" in role_name or role_name in ("menu", "popup_menu", "panel", "combo_box"):
-                            if _find_and_select_in_acc(child):
-                                return True
+                        if (
+                            "menu" in role_name or role_name in ("menu", "popup_menu", "panel", "combo_box")
+                        ) and _find_and_select_in_acc(child):
+                            return True
                     return False
 
                 if _find_and_select_in_acc(accessible):
@@ -697,10 +697,9 @@ class AtSpi2Adapter:
 
                 if hasattr(accessible, "get_selection"):
                     sel = accessible.get_selection()
-                    if sel and hasattr(sel, "select_child"):
-                        if target_option.isdigit():
-                            sel.select_child(int(target_option))
-                            return f"selected:{target_option}"
+                    if sel and hasattr(sel, "select_child") and target_option.isdigit():
+                        sel.select_child(int(target_option))
+                        return f"selected:{target_option}"
 
                 # Fallback: expand and click matching child via node refs
                 children = self.get_children(node_ref)

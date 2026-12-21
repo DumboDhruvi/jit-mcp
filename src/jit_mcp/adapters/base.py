@@ -6,6 +6,7 @@ Licensed under Apache-2.0.
 from __future__ import annotations
 
 from typing import Any, Protocol, runtime_checkable
+
 from jit_mcp.models import AppInfo, UiNode
 
 

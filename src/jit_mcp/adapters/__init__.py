@@ -4,6 +4,7 @@ Licensed under Apache-2.0.
 """
 
 from typing import Any
+
 from jit_mcp.adapters.base import (
     AccessibilityAdapter,
     AccessibilityDisabledWarning,
@@ -23,18 +24,18 @@ from jit_mcp.adapters.base import (
 __all__ = [
     "AccessibilityAdapter",
     "AccessibilityDisabledWarning",
-    "JitMcpError",
+    "ActionExecutionError",
     "AdapterUnavailableError",
     "AppNotFoundError",
-    "NodeNotFoundError",
-    "ActionExecutionError",
-    "ControlDisabledError",
-    "SecurityBlockedError",
-    "ConfirmationRequiredError",
-    "PostconditionFailedError",
     "ArgumentResolutionError",
-    "ToolSpecSchemaError",
     "AtSpi2Adapter",
+    "ConfirmationRequiredError",
+    "ControlDisabledError",
+    "JitMcpError",
+    "NodeNotFoundError",
+    "PostconditionFailedError",
+    "SecurityBlockedError",
+    "ToolSpecSchemaError",
 ]
 
 _LAZY_EXPORTS: dict[str, tuple[str, str]] = {

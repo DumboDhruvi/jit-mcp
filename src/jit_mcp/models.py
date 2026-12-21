@@ -7,6 +7,7 @@ from __future__ import annotations
 
 from enum import Enum
 from typing import Any, Literal
+
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 
@@ -23,7 +24,7 @@ class UiBounds(BaseModel):
     cy: int | None = None
 
     @model_validator(mode="after")
-    def _validate_and_compute_center(self) -> "UiBounds":
+    def _validate_and_compute_center(self) -> UiBounds:
         if self.width < 0:
             raise ValueError(f"width must be non-negative, got {self.width}")
         if self.height < 0:
@@ -69,7 +70,7 @@ class UiNode(BaseModel):
     bounds: UiBounds | None = None
     path_hint: str | None = None
     automation_id: str | None = None
-    children: list["UiNode"] = Field(default_factory=list)
+    children: list[UiNode] = Field(default_factory=list)
 
 
 class CompactControl(BaseModel):
@@ -319,23 +320,23 @@ class BatchResult(BaseModel):
 UiNode.model_rebuild()
 
 __all__ = [
-    "UiBounds",
-    "AppInfo",
-    "UiNode",
-    "CompactControl",
-    "ScanResult",
-    "SafetyTier",
-    "SafetyDecision",
-    "Selector",
     "ActionStep",
+    "AppInfo",
+    "BatchActionItem",
+    "BatchResult",
+    "BatchStepResult",
+    "CompactControl",
     "Postcondition",
+    "SafetyDecision",
+    "SafetyTier",
+    "ScanResult",
     "ScannerBudget",
-    "ToolProvenance",
+    "Selector",
     "ToolAppInfo",
     "ToolDefinition",
+    "ToolProvenance",
     "ToolSafety",
     "ToolSpec",
-    "BatchActionItem",
-    "BatchStepResult",
-    "BatchResult",
+    "UiBounds",
+    "UiNode",
 ]
