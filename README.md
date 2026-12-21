@@ -1,6 +1,9 @@
 # jit-mcp
 
+[![CI](https://github.com/DumboDhruvi/jit-mcp/actions/workflows/ci.yml/badge.svg)](https://github.com/DumboDhruvi/jit-mcp/actions/workflows/ci.yml)
 [![License: Apache-2.0](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE)
+[![Python 3.12+](https://img.shields.io/badge/Python-3.12+-3776AB.svg?logo=python&logoColor=white)](https://www.python.org/)
+[![Docs](https://img.shields.io/badge/Docs-GitHub%20Pages-0ea5e9.svg)](https://dumbodhruvi.github.io/jit-mcp/)
 
 Control any Linux desktop application from your AI assistant using standard Model Context Protocol (MCP) tools. Instead of relying on brittle screen coordinates, slow mouse movements, or heavy vision models analyzing screenshots, `jit-mcp` connects directly to Linux desktop accessibility APIs (AT-SPI2, the built-in Linux accessibility system). This allows your assistant to inspect visible UI controls, click buttons, enter text, and run multi-step workflows in real time. It runs locally on your machine with zero cloud dependencies.
 
@@ -217,6 +220,31 @@ To protect against unintended data loss, `jit-mcp` classifies every action into 
 3. **Blocked Actions (Strictly Prohibited)**:
    - Dangerous system-level commands like formatting drives, deleting root filesystems, shutting down the OS, or exporting private keys.
    - These actions are blocked under all circumstances and cannot be bypassed.
+
+---
+
+## Architecture & Project Structure
+
+`jit-mcp` uses a **two-stage live-scan + semantic-action pipeline** built on a pluggable `AccessibilityAdapter` protocol:
+
+1. **OS Accessibility Adapter** (`src/jit_mcp/adapters/`): Connects to Linux `AT-SPI2` (`gi.repository.Atspi`) with zero `xdotool` dependency.
+2. **Live UI Scanner** (`src/jit_mcp/scanner.py`): Traverses the accessibility tree under strict budgets, producing a compact LLM-facing view (pixel coordinates hidden) and an internal registry with bounding boxes for fallback.
+3. **Executor, Compiler & Cache** (`executor.py`, `compiler.py`, `cache.py`, `safety.py`): Executes semantic actions, batches, shortcuts, and compiled multi-step `ToolSpec` macros persisted atomically on disk.
+4. **FastMCP Meta-Server** (`src/jit_mcp/server.py`): Exposes core tools and dynamically registers saved workflow tools over stdio.
+
+For the full design, see [docs/architecture.md](docs/architecture.md) and the [60-Second Quickstart](docs/quickstart.md).
+
+---
+
+## Configuration & Environment Variables
+
+Copy `.env.example` if you want to customize runtime behavior:
+
+| Variable | Default | Description |
+| :--- | :--- | :--- |
+| `JIT_MCP_CACHE_DIR` | `~/.cache/jit-mcp` | Directory where compiled workflow `ToolSpec` JSON files are stored. |
+
+You can also pass `--cache-dir <path>` directly to the `jit-mcp` CLI.
 
 ---
 

@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>jit-mcp — Just-In-Time Desktop Automation MCP Server</title>
+  <meta name="description" content="Control any Linux desktop application from your AI assistant using standard MCP tools powered by AT-SPI2 accessibility APIs." />
+  <style>
+    :root {
+      --bg: #0b1020;
+      --surface: #121a30;
+      --surface-2: #182340;
+      --border: #26355c;
+      --text: #e6ecff;
+      --muted: #9fb0da;
+      --accent: #38bdf8;
+      --accent-2: #818cf8;
+      --ok: #34d399;
+      --warn: #fbbf24;
+      --danger: #f87171;
+      --radius: 12px;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: var(--sans);
+      background: radial-gradient(circle at 20% 0%, #172554 0%, var(--bg) 52%);
+      color: var(--text);
+      line-height: 1.6;
+    }
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    .container { max-width: 1040px; margin: 0 auto; padding: 0 24px; }
+    header {
+      padding: 64px 0 40px;
+      text-align: center;
+    }
+    .badges {
+      display: flex;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 20px;
+    }
+    .badge {
+      display: inline-block;
+      padding: 4px 12px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--muted);
+    }
+    .badge.accent { border-color: rgba(56,189,248,.45); color: var(--accent); }
+    h1 {
+      font-size: clamp(2.2rem, 5vw, 3.4rem);
+      margin: 0 0 14px;
+      letter-spacing: -0.02em;
+      background: linear-gradient(90deg, #e0f2fe, #38bdf8, #a5b4fc);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .lead {
+      max-width: 720px;
+      margin: 0 auto 28px;
+      font-size: 1.12rem;
+      color: var(--muted);
+    }
+    .cta-row {
+      display: flex;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    .btn {
+      display: inline-block;
+      padding: 11px 22px;
+      border-radius: 8px;
+      font-weight: 600;
+      font-size: 0.95rem;
+      transition: transform .15s ease, opacity .15s ease;
+    }
+    .btn:hover { text-decoration: none; transform: translateY(-1px); opacity: .94; }
+    .btn-primary { background: linear-gradient(90deg, var(--accent), var(--accent-2)); color: #06101f; }
+    .btn-secondary { background: var(--surface); border: 1px solid var(--border); color: var(--text); }
+    section { padding: 36px 0; }
+    h2 {
+      font-size: 1.55rem;
+      margin: 0 0 18px;
+      letter-spacing: -0.01em;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+      gap: 16px;
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+    }
+    .card h3 { margin: 0 0 8px; font-size: 1.05rem; color: #f1f5ff; }
+    .card p { margin: 0; font-size: 0.93rem; color: var(--muted); }
+    .pipeline {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 12px;
+    }
+    .stage {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-left: 3px solid var(--accent);
+      border-radius: 10px;
+      padding: 16px;
+    }
+    .stage-num { font-size: 0.75rem; text-transform: uppercase; letter-spacing: .08em; color: var(--accent); font-weight: 700; }
+    .stage h3 { margin: 4px 0 6px; font-size: 1rem; }
+    .stage p { margin: 0; font-size: 0.88rem; color: var(--muted); }
+    pre {
+      background: #070b16;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 16px;
+      overflow-x: auto;
+      font-family: var(--mono);
+      font-size: 0.86rem;
+      line-height: 1.5;
+      color: #dbeafe;
+    }
+    code { font-family: var(--mono); font-size: 0.9em; color: #7dd3fc; }
+    .tiers { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; }
+    .tier { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 18px; }
+    .tier-label { font-weight: 700; font-size: 0.85rem; text-transform: uppercase; letter-spacing: .06em; margin-bottom: 6px; }
+    .safe { color: var(--ok); }
+    .confirm { color: var(--warn); }
+    .blocked { color: var(--danger); }
+    footer {
+      border-top: 1px solid var(--border);
+      margin-top: 40px;
+      padding: 28px 0 44px;
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.88rem;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="badges">
+        <span class="badge accent">v1.0.0</span>
+        <span class="badge">Apache-2.0 License</span>
+        <span class="badge">Python 3.12+</span>
+        <span class="badge">Linux · AT-SPI2</span>
+      </div>
+      <h1>jit-mcp</h1>
+      <p class="lead">
+        Control any Linux desktop application from your AI assistant using standard Model Context Protocol (MCP) tools.
+        Zero brittle pixel coordinates, zero cloud dependencies, built-in safety guardrails.
+      </p>
+      <div class="cta-row">
+        <a class="btn btn-primary" href="https://github.com/DumboDhruvi/jit-mcp">View on GitHub</a>
+        <a class="btn btn-secondary" href="https://github.com/DumboDhruvi/jit-mcp/blob/main/docs/quickstart.md">60-Second Quickstart</a>
+        <a class="btn btn-secondary" href="https://github.com/DumboDhruvi/jit-mcp/blob/main/docs/architecture.md">Architecture Docs</a>
+      </div>
+    </header>
+
+    <section>
+      <h2>Why jit-mcp?</h2>
+      <div class="grid">
+        <div class="card">
+          <h3>Semantic UI Control</h3>
+          <p>Reads live accessibility trees via AT-SPI2 so assistants target buttons, menus, and text fields by name or role — not fragile screenshot coordinates.</p>
+        </div>
+        <div class="card">
+          <h3>Token-Efficient Scans</h3>
+          <p>Produces a compact LLM-facing view with raw pixel coordinates hidden, while preserving internal bounding boxes for safe coordinate fallback.</p>
+        </div>
+        <div class="card">
+          <h3>Action Batching &amp; Shortcuts</h3>
+          <p>Run multi-step action batches and native keyboard shortcuts (e.g. <code>Ctrl+S</code>) in a single turn with early-stop error and safety checks.</p>
+        </div>
+        <div class="card">
+          <h3>Reusable Workflows</h3>
+          <p>Compile verified sequences into parameterized <code>ToolSpec</code> macros persisted atomically on disk and dynamically registered as MCP tools.</p>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <h2>Two-Stage Pipeline</h2>
+      <div class="pipeline">
+        <div class="stage">
+          <div class="stage-num">Stage 1</div>
+          <h3>OS Accessibility Adapter</h3>
+          <p>Connects directly to <code>gi.repository.Atspi</code> with zero <code>xdotool</code> dependency.</p>
+        </div>
+        <div class="stage">
+          <div class="stage-num">Stage 2</div>
+          <h3>Live UI Scanner</h3>
+          <p>Traverses menus and controls under depth, node, and timeout budgets.</p>
+        </div>
+        <div class="stage">
+          <div class="stage-num">Stage 3</div>
+          <h3>Executor &amp; Compiler</h3>
+          <p>Enforces greyed-out guards, safety tiers, and workflow caching.</p>
+        </div>
+        <div class="stage">
+          <div class="stage-num">Stage 4</div>
+          <h3>FastMCP Meta-Server</h3>
+          <p>Exposes core tools and dynamic workflow tools over stdio.</p>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <h2>Quickstart</h2>
+      <pre><code># 1. Create a virtualenv with system accessibility bindings
+python3 -m venv --system-site-packages .venv
+source .venv/bin/activate
+
+# 2. Install jit-mcp
+pip install jit-mcp
+
+# 3. Ensure Linux desktop accessibility is enabled
+gsettings set org.gnome.desktop.interface toolkit-accessibility true</code></pre>
+      <p style="color: var(--muted); font-size: 0.92rem;">Add to your MCP client configuration:</p>
+      <pre><code>{
+  "mcpServers": {
+    "jit-mcp": {
+      "command": "jit-mcp"
+    }
+  }
+}</code></pre>
+    </section>
+
+    <section>
+      <h2>Safety Guardrails</h2>
+      <div class="tiers">
+        <div class="tier">
+          <div class="tier-label safe">Safe</div>
+          <p style="margin:0;color:var(--muted);font-size:0.9rem;">Scanning UI state, entering text, navigating menus, and standard shortcuts like <code>Ctrl+S</code> execute immediately.</p>
+        </div>
+        <div class="tier">
+          <div class="tier-label confirm">Confirm</div>
+          <p style="margin:0;color:var(--muted);font-size:0.9rem;">Destructive actions (delete, overwrite, close without saving) pause until explicitly re-run with <code>confirmed=true</code>.</p>
+        </div>
+        <div class="tier">
+          <div class="tier-label blocked">Blocked</div>
+          <p style="margin:0;color:var(--muted);font-size:0.9rem;">System-level dangerous actions (formatting disks, credential export, OS shutdown) are always rejected.</p>
+        </div>
+      </div>
+    </section>
+
+    <footer>
+      <p>
+        <strong>jit-mcp</strong> · Licensed under <a href="https://github.com/DumboDhruvi/jit-mcp/blob/main/LICENSE">Apache-2.0</a> ·
+        <a href="https://github.com/DumboDhruvi/jit-mcp/releases">Releases</a> ·
+        <a href="https://github.com/DumboDhruvi/jit-mcp/blob/main/CHANGELOG.md">Changelog</a>
+      </p>
+    </footer>
+  </div>
+</body>
+</html>
