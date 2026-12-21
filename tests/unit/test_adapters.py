@@ -29,8 +29,8 @@ def test_tc_u_007_accessibility_adapter_protocol_compliance() -> None:
     # Incomplete adapter lacking required methods fails protocol check
     assert not isinstance(IncompleteAdapter(), AccessibilityAdapter)
 
-    # Compliant AtSpi2Adapter passes protocol check
-    adapter = AtSpi2Adapter()
+    # Compliant AtSpi2Adapter passes protocol check (with mocked Atspi module for offline portability)
+    adapter = AtSpi2Adapter(atspi_module=MagicMock())
     assert isinstance(adapter, AccessibilityAdapter)
 
 
