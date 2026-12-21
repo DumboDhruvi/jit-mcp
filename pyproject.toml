@@ -4,15 +4,33 @@ build-backend = "hatchling.build"
 
 [project]
 name = "jit-mcp"
-version = "0.1.0"
+version = "1.0.0"
 description = "Just-In-Time Model Context Protocol Server for GUI & Desktop Automation"
+readme = "README.md"
 requires-python = ">=3.12"
 license = "Apache-2.0"
+keywords = ["mcp", "automation", "linux", "at-spi2", "desktop", "accessibility", "ai-agent"]
+classifiers = [
+    "Development Status :: 5 - Production/Stable",
+    "Intended Audience :: Developers",
+    "License :: OSI Approved :: Apache Software License",
+    "Operating System :: POSIX :: Linux",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Software Development :: Libraries",
+    "Topic :: Desktop Environment",
+]
 dependencies = [
     "mcp",
     "pydantic>=2.0",
     "jsonschema>=4.20",
 ]
+
+[project.urls]
+Homepage = "https://dumbodhruvi.github.io/jit-mcp/"
+Repository = "https://github.com/DumboDhruvi/jit-mcp"
+Issues = "https://github.com/DumboDhruvi/jit-mcp/issues"
 
 [project.optional-dependencies]
 dev = [
@@ -29,3 +47,11 @@ packages = ["src/jit_mcp"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["."]
+
+[tool.ruff]
+target-version = "py312"
+line-length = 120
+
+[tool.ruff.lint.per-file-ignores]
+# AT-SPI2 / DBus bindings raise heterogeneous GLib/GObject exceptions on dynamic desktop trees.
+"src/jit_mcp/adapters/atspi2.py" = ["BLE001", "S110", "S112"]

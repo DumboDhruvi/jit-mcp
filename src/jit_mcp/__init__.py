@@ -5,15 +5,15 @@ Provides public exports for fast MCP integration with OS accessibility APIs.
 
 from typing import Any
 
-__version__ = "0.1.0"
+__version__ = "1.0.0"
 
 __all__ = [
-    "__version__",
+    "AtSpi2Adapter",
     "FastMcpServer",
     "ToolSpec",
-    "AtSpi2Adapter",
     "UiBounds",
     "UiNode",
+    "__version__",
 ]
 
 _LAZY_EXPORTS: dict[str, list[tuple[str, str]]] = {
