@@ -626,11 +626,14 @@ class AtSpi2Adapter:
                 return "hovered"
 
             if action_lower == "set_text":
-                if hasattr(accessible, "get_editable_text"):
+                editable = None
+                if hasattr(accessible, "get_editable_text_iface"):
+                    editable = accessible.get_editable_text_iface()
+                elif hasattr(accessible, "get_editable_text"):
                     editable = accessible.get_editable_text()
-                    if editable and hasattr(editable, "set_text_contents"):
-                        editable.set_text_contents(value or "")
-                        return f"text_set:{value}"
+                if editable and hasattr(editable, "set_text_contents"):
+                    editable.set_text_contents(value or "")
+                    return f"text_set:{value}"
                 # Fallback: click to focus, then send keystrokes
                 bounds = self._extract_bounds(accessible)
                 if bounds and bounds.cx is not None and bounds.cy is not None:

@@ -6,6 +6,7 @@ Licensed under Apache-2.0.
 from __future__ import annotations
 
 import argparse
+import inspect
 import logging
 import os
 import re
@@ -36,6 +37,11 @@ except ImportError:
         from mcp.server.fastmcp import FastMCP as FastMCPBase
     except ImportError:
         FastMCPBase = None
+
+try:
+    from mcp.server.lowlevel.server import NotificationOptions
+except ImportError:
+    NotificationOptions = None
 
 
 class ToolInfo(str):
@@ -125,10 +131,27 @@ class FastMcpServer:
 
         # 4. Underlying FastMCP instance
         self.mcp = FastMCPBase("jit-mcp") if FastMCPBase else None
+        self._configure_mcp_capabilities()
 
         # 5. Register core tools and preload cached tools
         self._register_core_tools()
         self._preload_cached_tools()
+
+    def _configure_mcp_capabilities(self) -> None:
+        """Advertise tools.listChanged capability on MCP initialization."""
+        if not self.mcp or NotificationOptions is None:
+            return
+        lowlevel = getattr(self.mcp, "_lowlevel_server", None)
+        orig_create_init = getattr(lowlevel, "create_initialization_options", None)
+        if orig_create_init is None:
+            return
+
+        def custom_create_init(*args: Any, **kwargs: Any) -> Any:
+            if "notification_options" not in kwargs or kwargs["notification_options"] is None:
+                kwargs["notification_options"] = NotificationOptions(tools_changed=True)
+            return orig_create_init(*args, **kwargs)
+
+        lowlevel.create_initialization_options = custom_create_init
 
     @property
     def adapter(self) -> AccessibilityAdapter:
@@ -195,19 +218,75 @@ class FastMcpServer:
             self._workflow_tools[spec.tool.name] = spec
 
         if self.mcp:
-            def make_handler(target_app: str, target_tool: str):
+            schema_type_map: dict[str, Any] = {
+                "string": str,
+                "integer": int,
+                "number": float,
+                "boolean": bool,
+                "array": list[Any],
+                "object": dict[str, Any],
+            }
+            props = (
+                spec.tool.parameters.get("properties", {})
+                if spec.tool and isinstance(spec.tool.parameters, dict)
+                else {}
+            )
+            reqs = (
+                spec.tool.parameters.get("required", [])
+                if spec.tool and isinstance(spec.tool.parameters, dict)
+                else []
+            )
+            params: list[inspect.Parameter] = []
+            for p_name, p_schema in props.items():
+                if p_name == "confirmed":
+                    continue
+                json_type = p_schema.get("type") if isinstance(p_schema, dict) else None
+                annotation = schema_type_map.get(json_type, Any) if isinstance(json_type, str) else Any
+                default_val = inspect.Parameter.empty if p_name in reqs else None
+                params.append(
+                    inspect.Parameter(
+                        p_name,
+                        inspect.Parameter.KEYWORD_ONLY,
+                        default=default_val,
+                        annotation=annotation,
+                    )
+                )
+            params.append(
+                inspect.Parameter(
+                    "confirmed",
+                    inspect.Parameter.KEYWORD_ONLY,
+                    default=False,
+                    annotation=bool,
+                )
+            )
+
+            def make_handler(target_app: str, target_tool: str) -> Callable[..., Any]:
                 def handler(**kwargs: Any) -> Any:
-                    confirmed = kwargs.pop("confirmed", False)
+                    confirmed = bool(kwargs.pop("confirmed", False))
+                    nested = kwargs.pop("kwargs", None)
+                    if isinstance(nested, dict):
+                        kwargs.update(nested)
+                    clean_args = {k: v for k, v in kwargs.items() if v is not None}
                     return self.call_compiled_tool(
                         app_id=target_app,
                         tool_name=target_tool,
-                        arguments=kwargs,
+                        arguments=clean_args,
                         confirmed=confirmed,
                     )
+
+                handler.__signature__ = inspect.Signature(params)  # type: ignore[attr-defined]
                 return handler
 
+            tool_manager = getattr(self.mcp, "_tool_manager", None)
+            if tool_manager is not None and tool_manager.get_tool(reg_name):
+                tool_manager.remove_tool(reg_name)
+
             handler_fn = make_handler(spec.app.app_id, spec.tool.name)
-            self.mcp.add_tool(handler_fn, name=reg_name, description=spec.tool.description or f"Workflow for {reg_name}")
+            self.mcp.add_tool(
+                handler_fn,
+                name=reg_name,
+                description=spec.tool.description or f"Workflow for {reg_name}",
+            )
 
         if emit_notification:
             self._notify_tools_changed()
